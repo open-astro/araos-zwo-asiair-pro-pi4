@@ -54,7 +54,7 @@ apt-get update -qq
 apt-get install -y -qq \
     network-manager dnsmasq-base nftables iw wireless-regdb \
     python3-rpi-lgpio \
-    avahi-daemon \
+    avahi-daemon bluez \
     >/dev/null
 
 # ============================================================
@@ -213,6 +213,9 @@ wifi.scan-rand-mac-address=no
 EOF
 
 systemctl enable NetworkManager >/dev/null 2>&1
+# Bluetooth: install BlueZ and enable bluetoothd explicitly rather than rely
+# on the base image's package set and presets.
+systemctl enable bluetooth >/dev/null 2>&1 || true
 
 log "WiFi AP configured (SSID: ${AP_SSID}, band ${AP_BAND} ch${AP_CHANNEL}, ${AP_IP})."
 
