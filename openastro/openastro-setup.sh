@@ -217,6 +217,26 @@ systemctl enable NetworkManager >/dev/null 2>&1
 # on the base image's package set and presets.
 systemctl enable bluetooth >/dev/null 2>&1 || true
 
+# Raspberry Pi OS kernels register the Bluetooth radio soft-blocked. Pi OS
+# clears that by shipping saved rfkill states for known device paths, but the
+# Pi 4/CM4 controller moved to platform-soc-amba-fe201000.serial on the 6.18
+# kernel and has no saved state, so it stays blocked and bluetoothd cannot
+# power it. Unblock Bluetooth whenever a Bluetooth rfkill device appears,
+# after systemd-rfkill has restored any saved state.
+cat > /etc/systemd/system/openastro-bt-unblock.service <<'UNIT'
+[Unit]
+Description=OpenAstro: unblock Bluetooth (rfkill)
+After=systemd-rfkill.service
+Before=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/rfkill unblock bluetooth
+UNIT
+cat > /etc/udev/rules.d/90-openastro-bt-unblock.rules <<'RULE'
+ACTION=="add", SUBSYSTEM=="rfkill", ATTR{type}=="bluetooth", TAG+="systemd", ENV{SYSTEMD_WANTS}+="openastro-bt-unblock.service"
+RULE
+
 log "WiFi AP configured (SSID: ${AP_SSID}, band ${AP_BAND} ch${AP_CHANNEL}, ${AP_IP})."
 
 # ============================================================
