@@ -1,8 +1,8 @@
-# OpenAstro for the ZWO ASIAIR Pro
+# AraOS for the ZWO ASIAIR Pro
 
 <img src="docs/araos-logo.png" alt="AraOS logo" width="240">
 
-OpenAstro OS for the **ZWO ASIAIR Pro** (Raspberry Pi 4B 4GB based): a
+AraOS for the **ZWO ASIAIR Pro** (Raspberry Pi 4B 4GB based): a
 [Raspberry Pi OS Lite](https://www.raspberrypi.com/software/operating-systems/)
 (arm64, no GUI, Debian 13 "Trixie") based image with a WiFi access point and everything ready for
 [AlpacaBridge](https://github.com/open-astro/AlpacaBridge).
@@ -65,7 +65,7 @@ SD card - leave it in. The 12V power output ports come on at power-up.
 | AP address | `172.24.1.1` (DHCP for clients) |
 | Ethernet | DHCP |
 | 12V power ports | On (GPIO 12, 13, 26, 18 driven high at boot) |
-| Buzzer | OpenAstro jingle plays on the piezo (GPIO 19) once the system is up (`/usr/local/sbin/openastro-beep`) |
+| Buzzer | AraOS jingle plays on the piezo (GPIO 19) once the system is up (`/usr/local/sbin/openastro-beep`) |
 
 `XXXX` is the last 4 hex digits of the board's WiFi MAC address (e.g.
 `OpenAstro-915D`), applied automatically on first boot so multiple boards in
@@ -102,7 +102,7 @@ stays current with `sudo apt update && sudo apt upgrade`.
 ## Build the image yourself
 
 The image is built from a stock Raspberry Pi OS Lite (arm64) image plus the
-OpenAstro layer. On an **aarch64** host (an arm64 Debian box, or a Pi itself
+AraOS layer. On an **aarch64** host (an arm64 Debian box, or a Pi itself
 - it's a native chroot, no emulation):
 
 ```bash
@@ -117,16 +117,16 @@ sudo build/build-openastro-image.sh 2026-06-18-raspios-trixie-arm64-lite.img.xz 
 - [`build/build-openastro-image.sh`](build/build-openastro-image.sh) - customizes
   the Raspberry Pi OS image in a chroot and produces a compressed, flashable
   `.img.xz`.
-- [`openastro/openastro-setup.sh`](openastro/openastro-setup.sh) - the OpenAstro
+- [`openastro/openastro-setup.sh`](openastro/openastro-setup.sh) - the AraOS
   layer (WiFi AP, baked-in credentials, ZWO udev rule, 12V power ports on).
   Idempotent; also runnable directly on a booted board.
 
 ## Sibling projects
 
 - [araos-raspberrypi](https://github.com/open-astro/araos-raspberrypi)
-  - the same OpenAstro layer for stock Raspberry Pi 3B+/4/5 boards.
+  - the same AraOS layer for stock Raspberry Pi 3B+/4/5 boards.
 - [araos-orangepi-4pro-a733](https://github.com/open-astro/araos-orangepi-4pro-a733)
-  - same OpenAstro layer for the Orange Pi 4 Pro (Allwinner A733).
+  - same AraOS layer for the Orange Pi 4 Pro (Allwinner A733).
 
 ## License
 
