@@ -1,6 +1,6 @@
 # OpenAstro for the ZWO ASIAIR Pro
 
-<img src="https://www.openastro.net/wp-content/uploads/2026/04/OpenAstro_logo.png" alt="OpenAstro logo" width="420">
+<img src="docs/araos-logo.png" alt="AraOS logo" width="240">
 
 OpenAstro OS for the **ZWO ASIAIR Pro** (Raspberry Pi 4B 4GB based): a
 [Raspberry Pi OS Lite](https://www.raspberrypi.com/software/operating-systems/)
@@ -8,7 +8,7 @@ OpenAstro OS for the **ZWO ASIAIR Pro** (Raspberry Pi 4B 4GB based): a
 [AlpacaBridge](https://github.com/open-astro/AlpacaBridge).
 
 This repository is identical to
-[openastro-raspberrypi](https://github.com/open-astro/openastro-raspberrypi),
+[araos-raspberrypi](https://github.com/open-astro/araos-raspberrypi),
 with one difference: the ASIAIR Pro's four **12V DC power output ports are
 turned on** at boot. The image bakes the following line into
 `/boot/firmware/config.txt` (per the
@@ -123,9 +123,9 @@ sudo build/build-openastro-image.sh 2026-06-18-raspios-trixie-arm64-lite.img.xz 
 
 ## Sibling projects
 
-- [openastro-raspberrypi](https://github.com/open-astro/openastro-raspberrypi)
+- [araos-raspberrypi](https://github.com/open-astro/araos-raspberrypi)
   - the same OpenAstro layer for stock Raspberry Pi 3B+/4/5 boards.
-- [openastro-orangepi4pro](https://github.com/open-astro/openastro-orangepi4pro)
+- [araos-orangepi-4pro-a733](https://github.com/open-astro/araos-orangepi-4pro-a733)
   - same OpenAstro layer for the Orange Pi 4 Pro (Allwinner A733).
 
 ## License

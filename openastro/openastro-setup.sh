@@ -1,6 +1,6 @@
 #!/bin/bash
 # OpenAstro layer for the ZWO ASIAIR Pro (Raspberry Pi 4B 4GB based).
-# Identical to the openastro-raspberrypi layer, except the ASIAIR Pro's
+# Identical to the araos-raspberrypi layer, except the ASIAIR Pro's
 # 12V DC output ports are switched on via GPIO in config.txt.
 #
 # This turns a stock Raspberry Pi OS Lite (arm64, Trixie) image into the
@@ -292,7 +292,7 @@ EOF
 # ============================================================
 # The ASIAIR Pro has a piezo buzzer reachable from GPIO 19 (not an ALSA
 # device; verified live on stock hardware - GPIO 21 also drives it). Same
-# jingle and mechanism as openastro-touptek-stellavita (which uses GPIO 12).
+# jingle and mechanism as araos-touptek-stellavita-cm4 (which uses GPIO 12).
 log "Installing buzzer jingle..."
 cat > /usr/local/sbin/openastro-beep <<'EOF'
 #!/usr/bin/python3
