@@ -440,7 +440,7 @@ rm -f /etc/ssh/sshd_config.d/rename_user.conf 2>/dev/null || true
 # AlpacaBridge (preinstalled - the whole point of the appliance;
 # a dark site has no internet to apt install from)
 # ============================================================
-# Installs the latest release (3.5.1+, with the WiFi module) from the repo.
+# Installs the latest stable release from the repo.
 INSTALL_ALPACABRIDGE="${INSTALL_ALPACABRIDGE:-yes}"
 if [ "$INSTALL_ALPACABRIDGE" = yes ]; then
 log "Installing AlpacaBridge from apt.openastro.net..."
