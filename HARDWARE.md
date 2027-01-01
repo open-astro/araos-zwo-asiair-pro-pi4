@@ -40,8 +40,9 @@ either the ADC path or absent - the Plus/Mini variants differ.
 
 - **WiFi**: onboard CYW43455, dual-band. Stock firmware runs the ASIAIR
   hotspot on a virtual AP interface **`uap0`** (10.0.0.1/24, hostapd +
-  dnsmasq) concurrent with `wlan0` client mode - the exact pattern the
-  OpenAstro layer reproduces with NetworkManager on `ap0`.
+  dnsmasq) concurrent with `wlan0` client mode. AraOS doesn't do this:
+  with phones on the hotspot, joining a network crashed the WiFi firmware
+  (7.45.265). The hotspot and the joined network share `wlan0`, one at a time.
 - **Bluetooth**: onboard, present (ZWO ships `bsa_server`/`bluetooth.sh`) but
   not active in the surveyed state.
 

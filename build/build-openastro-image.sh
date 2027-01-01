@@ -13,7 +13,7 @@
 # package installs; RPi OS's own first-boot resize then expands it to fill
 # the SD card.
 #
-# AlpacaBridge (latest from apt.openastro.net, currently 3.5.1) is baked in.
+# AlpacaBridge (latest stable from apt.openastro.net) is baked in.
 set -euo pipefail
 
 REPODIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -67,7 +67,8 @@ rm -f "$MNT/etc/resolv.conf"
 cp -L /etc/resolv.conf "$MNT/etc/resolv.conf" 2>/dev/null || echo 'nameserver 8.8.8.8' > "$MNT/etc/resolv.conf"
 
 install -d "$MNT/opt/openastro"
-install -m 0755 "$REPODIR/openastro/openastro-setup.sh" "$MNT/opt/openastro/"
+install -m 0755 "$REPODIR/openastro/openastro-setup.sh" \
+    "$REPODIR/openastro/openastro-hotspot-hold" "$MNT/opt/openastro/"
 
 log "Running openastro-setup.sh in chroot..."
 chroot "$MNT" /bin/bash -c "cd /opt/openastro && ./openastro-setup.sh"
