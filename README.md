@@ -25,7 +25,7 @@ The OS **runs from the microSD card** - flash it, insert it, power on.
 
 | Device | Kernel | Status |
 |--------|--------|--------|
-| ZWO ASIAIR Pro | Raspberry Pi OS stock | 🚧 In progress |
+| ZWO ASIAIR Pro | Raspberry Pi OS stock | ✅ Working, tested on hardware |
 
 See [HARDWARE.md](HARDWARE.md) for a full breakdown of the ASIAIR Pro's
 internals (board, ports, GPIO map, DSLR snap port, power monitoring),
