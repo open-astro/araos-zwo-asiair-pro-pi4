@@ -9,8 +9,9 @@ AraOS for the **ZWO ASIAIR Pro** (Raspberry Pi 4B 4GB based): a
 
 This repository is identical to
 [araos-raspberrypi](https://github.com/open-astro/araos-raspberrypi),
-with one difference: the ASIAIR Pro's four **12V DC power output ports are
-turned on** at boot. The image bakes the following line into
+with these main differences: WiFi runs either the hotspot or your own network,
+[not both](#wifi-what-works-on-24-ghz-and-5-ghz), and the ASIAIR Pro's four
+**12V DC power output ports are turned on** at boot. The image bakes the following line into
 `/boot/firmware/config.txt` (per the
 [ASIAIR Pro install doc](https://www.openastro.net/docs/sbc-install/zwo-asiair-pro)):
 
@@ -73,8 +74,8 @@ the same place each get a unique hotspot name.
 
 **Connecting**
 
-- **On the hotspot** (`OpenAstro-XXXX`): `ssh astro@172.24.1.1`. This always
-  works: the access point starts automatically at every boot.
+- **On the hotspot** (`OpenAstro-XXXX`): `ssh astro@172.24.1.1`. The
+  hotspot starts at boot unless the ASIAIR Pro joins a WiFi network you saved.
 - **On your network** (Ethernet or WiFi): `ssh astro@openastro.local`, or the
   IP address your router assigned. `.local` names work on macOS, iOS,
   Windows 10/11 and most Linux desktops.
@@ -82,26 +83,53 @@ the same place each get a unique hotspot name.
   (OpenWrt and GL.iNet do; many routers do not).
 - **If you change the hostname**, use `<new-name>.local`.
 
+## WiFi: what works on 2.4 GHz and 5 GHz
+
+The ASIAIR Pro has one WiFi radio. It can use either band, but it does one job at a time: run its own hotspot, or join your WiFi network.
+
+Images up to `v2026.12.19` try to do both at once, which can crash the WiFi. Flash a newer image to get what's described here.
+
+| | 2.4 GHz | 5 GHz |
+|---|---|---|
+| **Run its own hotspot** | ✅ Yes. It starts this way after installing | ✅ Yes, switch to it in AlpacaBridge |
+| **Join your WiFi network** | ✅ Yes | ✅ Yes |
+| **Hotspot and your network at the same time** | ❌ No, the WiFi chip crashed in our tests | ❌ No, not with one on each band either |
+| **Search for networks while the hotspot is on** | ✅ Yes | ✅ Yes |
+| **Join a network that only allows WPA3** | Not tested. Set your router to WPA2, or WPA2/WPA3 mixed | Not tested. Set your router to WPA2, or WPA2/WPA3 mixed |
+| **WiFi in general** | Reaches farther, slower (72 Mbit/s link in our test, joined to a network) | Shorter reach, faster (433 Mbit/s link in our test, joined to a network) |
+
+✅ works, tested on a real ASIAIR Pro · ❌ no
+
+The ASIAIR Pro can't see 6 GHz networks. If you have a WiFi 6E or 7 router, use its 2.4 or 5 GHz network.
+
+**Which one should I use?**
+
+- **At a dark site:** the 2.4 GHz hotspot. It reaches farther, and every phone and laptop can see it.
+- **At home:** join your 5 GHz network if the signal is good where the ASIAIR Pro sits, otherwise your 2.4 GHz network.
+- **Hotspot and your network together:** connect the ASIAIR Pro to your network with an Ethernet cable and leave the hotspot on. If you saved a WiFi network before, press **Forget** next to it first. Otherwise the ASIAIR Pro joins it after a restart and the hotspot stays off.
+
 ### WiFi: hotspot and your home network
 
-**Can it do both at the same time? Yes.** The hotspot stays on when the
-ASIAIR Pro joins your own WiFi network.
+Everything is done from the **WiFi** card in AlpacaBridge (**Server Info** tab): pick a network, join it with its password, and manage the **Personal Hotspot**.
 
-- **Join your network** from the WiFi card in AlpacaBridge's web page, or with
-  `sudo nmcli dev wifi connect <SSID> password <pass>`.
-- **The ASIAIR Pro is then reachable both ways**: `172.24.1.1` on the hotspot, and
-  `openastro.local` on your network.
-- **Both share one radio, so they also have to share one WiFi channel.** The
-  hotspot starts on 2.4 GHz channel 6. If the connection drops, especially on
-  a 5 GHz network, join your router's 2.4 GHz network instead or use Ethernet.
-- **Ethernet works alongside the hotspot** and is the most reliable choice.
+- **Joined to a WiFi network** (2.4 or 5 GHz): the `OpenAstro-XXXX` hotspot is off. Reach the ASIAIR Pro through that network at `http://openastro.local:6800`.
+- **Hotspot on** (2.4 or 5 GHz, your choice): the ASIAIR Pro isn't on your WiFi network. Join the hotspot and open `http://172.24.1.1:6800`.
+- **After a restart**, the ASIAIR Pro looks for your saved network for about 30 seconds, then starts the hotspot if it can't join, for example at a dark site. If your router comes on later than that, restart the ASIAIR Pro or join the hotspot and pick your network in AlpacaBridge.
+- **Don't switch Personal Hotspot off before you join a network.** Joining turns the hotspot off for you, and it can still come back at a dark site. If you switch it off yourself, it stays off, also after a restart, and you then need an Ethernet cable to reach the ASIAIR Pro away from home.
+- **If joining fails**, the hotspot comes back within about 30 seconds. After a wrong password, press **Forget** next to the network before you try again. Otherwise AlpacaBridge uses the same wrong password without asking (seen on 7.0.0).
 
-Joining a network with the hotspot on was tested on the Raspberry Pi 3B+, 4
-and 5 (2026-08-17). The ASIAIR Pro uses the same WiFi setup, but this test
-hasn't been repeated on it.
+### Changing the hotspot band or name
 
-The hotspot runs on its own virtual interface (`ap0`) and your network on
-`wlan0`, both managed by NetworkManager.
+1. The image sets your country to US. If you're somewhere else, choose your country in the **WiFi** card first.
+2. Choose **2.4 GHz** or **5 GHz**, or change the name or password, under **Personal Hotspot**. Your phone loses the connection for a moment; join the hotspot again.
+
+**Only do this while the hotspot is on.** If you change it while the ASIAIR Pro is joined to a WiFi network, AlpacaBridge saves the hotspot as off. It then stays off, also after a restart, until you turn **Personal Hotspot** on again.
+
+When you switch bands, the channel is picked from the hotspot's name. You can't choose it in AlpacaBridge. An iPhone joined on 2.4 GHz channel 6 and on 5 GHz channels 36 and 149 (2026-12-31).
+
+### Hotspot security
+
+The hotspot uses WPA2 after installing. In AlpacaBridge 7.0.0, any change to the hotspot (name, password, band, or turning it on or off) makes it accept the older, weaker WPA1 too. AlpacaBridge 7.0.1 will fix this, but it isn't out yet. Once you have it, and while the hotspot is on, tap the band you already use under **Personal Hotspot** and confirm, then join the hotspot again. Don't turn the hotspot off while you're connected through it.
 
 ## AlpacaBridge
 

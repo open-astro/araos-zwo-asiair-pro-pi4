@@ -67,7 +67,8 @@ rm -f "$MNT/etc/resolv.conf"
 cp -L /etc/resolv.conf "$MNT/etc/resolv.conf" 2>/dev/null || echo 'nameserver 8.8.8.8' > "$MNT/etc/resolv.conf"
 
 install -d "$MNT/opt/openastro"
-install -m 0755 "$REPODIR/openastro/openastro-setup.sh" "$MNT/opt/openastro/"
+install -m 0755 "$REPODIR/openastro/openastro-setup.sh" \
+    "$REPODIR/openastro/openastro-hotspot-hold" "$MNT/opt/openastro/"
 
 log "Running openastro-setup.sh in chroot..."
 chroot "$MNT" /bin/bash -c "cd /opt/openastro && ./openastro-setup.sh"

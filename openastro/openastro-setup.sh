@@ -1,7 +1,8 @@
 #!/bin/bash
 # OpenAstro layer for the ZWO ASIAIR Pro (Raspberry Pi 4B 4GB based).
-# Identical to the araos-raspberrypi layer, except the ASIAIR Pro's
-# 12V DC output ports are switched on via GPIO in config.txt.
+# Identical to the araos-raspberrypi layer, except that the hotspot shares
+# wlan0 with the user's network (see below) and the ASIAIR Pro's 12V DC output
+# ports are switched on via GPIO in config.txt.
 #
 # This turns a stock Raspberry Pi OS Lite (arm64, Trixie) image into the
 # OpenAstro OS: a WiFi access point (OpenAstro-XXXX / 12345678), baked-in
@@ -14,17 +15,15 @@
 # (apt.openastro.net) and stays current with apt upgrade.
 #
 # The AP is a NetworkManager keyfile connection (mode=ap, ipv4.method=shared)
-# on a dedicated virtual AP interface (ap0): brcmfmac (CYW43430/43455/43439)
-# supports concurrent AP+STA, so the hotspot stays up while wlan0 is free to
-# join the user's network from the AlpacaBridge WiFi card (the Orange Pi 4
-# Pro / ASIAIR uap0 pattern). Caveat vs the Orange Pi: the Broadcom radio is
-# single-channel - when wlan0 is connected the AP is forced onto the client's
-# channel, so the AP defaults to 2.4 GHz ch6 (range + the common case) rather
-# than pinning 5 GHz. The AP autoconnects at boot so the board is always
-# reachable via its own hotspot even when it can't be reached over the local
-# network. Raspberry Pi OS (Bookworm onwards) already uses
-# NetworkManager for all interfaces, so unlike the Orange Pi image there is
-# no systemd-networkd split: ethernet stays on NM's default DHCP.
+# on wlan0, which it shares with the user's own network: one or the other, not
+# both. Earlier images ran the hotspot on a virtual interface (ap0) beside it.
+# Joining a network with phones on the hotspot then moved it to the router's
+# channel, and the BCM4345/6 firmware (7.45.265) crashed 8-20 s later, on a
+# 2.4 GHz and on a 5 GHz network (2026-12-31). After a restart the board joins a
+# saved network first; the hotspot starts if none connects. Raspberry Pi OS
+# (Bookworm onwards) already uses NetworkManager for all interfaces, so unlike
+# the Orange Pi image there is no systemd-networkd split: ethernet stays on NM's
+# default DHCP.
 #
 # Idempotent: safe to re-run. Runs as root, either in the image-build chroot
 # (build/build-openastro-image.sh) or post-flash on a booted board.
@@ -35,7 +34,7 @@ set -euo pipefail
 AP_SSID="${AP_SSID:-OpenAstro}"
 AP_PASSPHRASE="${AP_PASSPHRASE:-12345678}"
 AP_IP="${AP_IP:-172.24.1.1}"                # pinned (not NM's 10.42.0.1 default) so docs can give a fixed bridge IP
-AP_BAND="${AP_BAND:-bg}"                    # 2.4 GHz: range + brcmfmac AP+STA is single-channel; "a"/36 = 5 GHz
+AP_BAND="${AP_BAND:-bg}"                    # 2.4 GHz for range; "a"/36 = 5 GHz
 AP_CHANNEL="${AP_CHANNEL:-6}"
 AP_COUNTRY="${AP_COUNTRY:-US}"
 
@@ -66,51 +65,14 @@ apt-get install -y -qq \
 # (polkit rule ships in the AlpacaBridge .deb).
 log "Configuring WiFi access point..."
 
-# Dedicated AP interface: the hotspot lives on ap0 so wlan0 stays free for
-# client mode - joining a network from the AlpacaBridge WiFi card no longer
-# drops the hotspot. ap0 must exist before NM starts; a oneshot creates it
-# from phy0 each boot (virtual interfaces don't persist). Its MAC is wlan0's
-# with the locally-administered bit set, so the two interfaces never collide.
-cat > /usr/local/sbin/openastro-ap-iface <<'EOF'
-#!/bin/bash
-set -euo pipefail
-for _ in $(seq 1 60); do
-    [ -d /sys/class/ieee80211/phy0 ] && break
-    sleep 1
-done
-[ -d /sys/class/ieee80211/phy0 ] || exit 0
-ip link show ap0 >/dev/null 2>&1 && exit 0
-iw phy phy0 interface add ap0 type __ap
-if [ -r /sys/class/net/wlan0/address ]; then
-    mac=$(cat /sys/class/net/wlan0/address)
-    first=$(( (0x${mac%%:*} | 0x02) & 0xfe ))
-    ip link set ap0 address "$(printf '%02x' "$first")${mac#??}" || true
-fi
-EOF
-chmod 755 /usr/local/sbin/openastro-ap-iface
+# Remove the virtual AP interface of earlier images (see the header).
+systemctl disable openastro-ap-iface.service >/dev/null 2>&1 || true
+rm -f /usr/local/sbin/openastro-ap-iface \
+    /etc/systemd/system/openastro-ap-iface.service \
+    /etc/systemd/system/NetworkManager.service.d/openastro-ap-iface.conf
 
-cat > /etc/systemd/system/openastro-ap-iface.service <<'EOF'
-[Unit]
-Description=OpenAstro: create dedicated AP interface (ap0)
-Before=NetworkManager.service
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/sbin/openastro-ap-iface
-
-[Install]
-WantedBy=multi-user.target
-EOF
-mkdir -p /etc/systemd/system/NetworkManager.service.d
-cat > /etc/systemd/system/NetworkManager.service.d/openastro-ap-iface.conf <<'EOF'
-[Unit]
-After=openastro-ap-iface.service
-Wants=openastro-ap-iface.service
-EOF
-systemctl enable openastro-ap-iface.service >/dev/null 2>&1
-
-# autoconnect keeps the hotspot up from boot: the board is always reachable
-# at ${AP_IP} via its own AP even when the user can't log in over their LAN.
+# autoconnect starts the hotspot at boot unless a saved network connects first,
+# so the board can be reached at ${AP_IP} when it isn't on the user's network.
 AP_UUID=$(cat /proc/sys/kernel/random/uuid)
 mkdir -p /etc/NetworkManager/system-connections
 cat > /etc/NetworkManager/system-connections/OpenAstro-AP.nmconnection <<EOF
@@ -118,7 +80,7 @@ cat > /etc/NetworkManager/system-connections/OpenAstro-AP.nmconnection <<EOF
 id=OpenAstro-AP
 uuid=${AP_UUID}
 type=wifi
-interface-name=ap0
+interface-name=wlan0
 autoconnect=true
 # Below default (0): saved client networks are tried first; the hotspot is
 # the fallback when none of them connects.
@@ -135,6 +97,10 @@ channel=${AP_CHANNEL}
 
 [wifi-security]
 key-mgmt=wpa-psk
+# WPA2 with AES only. Without these three the hotspot also accepts WPA1/TKIP.
+proto=rsn;
+pairwise=ccmp;
+group=ccmp;
 psk=${AP_PASSPHRASE}
 
 [ipv4]
@@ -190,6 +156,42 @@ After=openastro-ssid.service
 Wants=openastro-ssid.service
 EOF
 systemctl enable openastro-ssid.service >/dev/null 2>&1
+
+# Saved WiFi before the hotspot at boot: both use wlan0, and NetworkManager can
+# start the hotspot before it has tried a saved network, so the board doesn't
+# rejoin it after a reboot. See the script.
+install -m 0755 "$(dirname "$0")/openastro-hotspot-hold" /usr/local/sbin/openastro-hotspot-hold
+cat > /etc/systemd/system/openastro-hotspot-hold.service <<'EOF'
+[Unit]
+Description=OpenAstro: hold the hotspot while a saved WiFi network connects
+After=local-fs.target openastro-ssid.service
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/local/sbin/openastro-hotspot-hold prepare
+
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > /etc/systemd/system/openastro-hotspot-release.service <<'EOF'
+[Unit]
+Description=OpenAstro: start the hotspot if no saved WiFi network connects
+After=NetworkManager.service openastro-hotspot-hold.service
+Wants=NetworkManager.service
+
+[Service]
+Type=exec
+ExecStart=/usr/local/sbin/openastro-hotspot-hold release
+ExecStopPost=-/usr/local/sbin/openastro-hotspot-hold unhold
+RuntimeMaxSec=180
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl enable openastro-hotspot-hold.service openastro-hotspot-release.service >/dev/null 2>&1
 
 # Regdom for the 5 GHz AP. On Raspberry Pi OS WiFi is soft-blocked by rfkill
 # until a country is set - set it every way that sticks in a chroot.
@@ -450,6 +452,15 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/opena
     > /etc/apt/sources.list.d/openastro.list
 apt-get update -qq
 apt-get install -y -qq alpacabridge >/dev/null
+
+# AlpacaBridge refuses a 5 GHz hotspot until its own country setting exists.
+# The user can change it in the web UI.
+AB_CONFIG=/var/lib/alpacabridge/config
+install -d -o alpacabridge -g alpacabridge "$AB_CONFIG"
+if [ ! -f "$AB_CONFIG/wifi_country" ]; then
+    echo "${AP_COUNTRY}" > "$AB_CONFIG/wifi_country"
+    chown alpacabridge:alpacabridge "$AB_CONFIG/wifi_country"
+fi
 fi
 
 log "OpenAstro OS layer complete (WiFi AP + identity + AlpacaBridge)."
