@@ -116,6 +116,7 @@ Everything is done from the **WiFi** card in AlpacaBridge (**Server Info** tab):
 - **Hotspot on** (2.4 or 5 GHz, your choice): the ASIAIR Pro isn't on your WiFi network. Join the hotspot and open `http://172.24.1.1:6800`.
 - **After a restart**, the ASIAIR Pro looks for your saved network for about 30 seconds, then starts the hotspot if it can't join, for example at a dark site. If your router comes on later than that, restart the ASIAIR Pro or join the hotspot and pick your network in AlpacaBridge.
 - **Don't switch Personal Hotspot off before you join a network.** Joining turns the hotspot off for you, and it can still come back at a dark site. If you switch it off yourself, it stays off, also after a restart, and you then need an Ethernet cable to reach the ASIAIR Pro away from home.
+- **If your phone says "Could not join: Load failed"**, the join may still have worked. The hotspot goes off as soon as the ASIAIR Pro starts joining, and AlpacaBridge 7.0.0 can show that as an error. Wait 30 seconds: if the hotspot doesn't come back, put your phone on your own WiFi network and open `http://openastro.local:6800`. AlpacaBridge 7.0.1 will fix the message.
 - **If joining fails**, the hotspot comes back within about 30 seconds. After a wrong password, press **Forget** next to the network before you try again. Otherwise AlpacaBridge uses the same wrong password without asking (seen on 7.0.0).
 
 ### Changing the hotspot band or name
